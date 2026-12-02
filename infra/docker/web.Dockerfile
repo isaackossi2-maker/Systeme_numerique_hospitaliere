@@ -2,7 +2,7 @@
 # Front-end React : construit avec Node, servi par NGINX non root (section 9.1).
 
 # --- Étape 1 : construction ------------------------------------------------------------
-FROM node:22.23.5-alpine3.24 AS construction
+FROM node:26.13.1-alpine3.24 AS construction
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund

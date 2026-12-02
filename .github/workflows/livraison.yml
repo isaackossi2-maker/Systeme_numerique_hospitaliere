@@ -33,7 +33,7 @@ jobs:
       - uses: docker/login-action@v3
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - id: build
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.contexte }}
           file: ${{ matrix.dockerfile }}
@@ -76,7 +76,7 @@ jobs:
           TOTP_SECRETS: ${{ secrets.TOTP_SECRETS_STAGING }}
         run: npm ci && npx playwright install --with-deps chromium && npx playwright test
       - name: Analyse dynamique (OWASP ZAP, mode référence)
-        uses: zaproxy/action-baseline@v0.14.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: https://app.staging.saint-charles.example
           fail_action: true

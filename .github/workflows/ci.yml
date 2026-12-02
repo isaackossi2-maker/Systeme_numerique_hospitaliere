@@ -132,7 +132,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
         with: { version: v3.16.4 }
       - run: helm lint infra/helm/saint-charles -f infra/helm/saint-charles/values-production.yaml
       - run: helm template sc infra/helm/saint-charles -f infra/helm/saint-charles/values-staging.yaml > /dev/null
