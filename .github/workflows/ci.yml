@@ -40,7 +40,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -66,7 +66,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -83,7 +83,7 @@ jobs:
     name: Recherche de secrets
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: gitleaks/gitleaks-action@v2
         env:
@@ -93,7 +93,7 @@ jobs:
     name: Dépendances vulnérables
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: pip-audit (API)
         run: pipx run pip-audit -r backend/requirements.txt
       - name: npm audit (front-end)
@@ -104,7 +104,7 @@ jobs:
     name: Analyse des images (Trivy)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Construire l'image de l'API
         run: docker build -f infra/docker/api.Dockerfile -t api:ci backend
       - name: Construire l'image web
@@ -123,7 +123,7 @@ jobs:
     name: Validation du chart Helm
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: azure/setup-helm@v4
         with: { version: v3.16.4 }
       - run: helm lint infra/helm/saint-charles -f infra/helm/saint-charles/values-production.yaml
