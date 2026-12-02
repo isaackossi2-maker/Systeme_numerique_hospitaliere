@@ -1,18 +1,45 @@
+# Mises à jour automatiques des dépendances (contrôle ISO 27001 : gestion des vulnérabilités).
+# Les correctifs et versions mineures sont proposés chaque semaine. Les VERSIONS MAJEURES des
+# briques structurantes sont exclues : elles se planifient (lecture des notes de version,
+# adaptation du code, tests), elles ne se fusionnent pas en un clic.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /backend
     schedule: { interval: weekly }
     labels: [dependances, securite]
+    ignore:
+      # Django : on reste sur la version LTS (5.2, support jusqu'en avril 2028).
+      - dependency-name: django
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
   - package-ecosystem: npm
     directory: /frontend
     schedule: { interval: weekly }
     labels: [dependances, securite]
     groups:
       mui: { patterns: ["@mui/*"] }
+      react: { patterns: ["react", "react-dom", "@types/react", "@types/react-dom"] }
+    ignore:
+      # React 18 est exigé par l'énoncé ; React et react-dom doivent toujours évoluer ENSEMBLE.
+      - dependency-name: "react"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "react-dom"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/react*"
+        update-types: ["version-update:semver-major"]
+      # TypeScript : changement majeur planifié quand l'outillage (typescript-eslint) le supporte.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+
   - package-ecosystem: docker
     directory: /infra/docker
     schedule: { interval: weekly }
+    ignore:
+      # Python : la version (3.12) est alignée sur la CI et les versions supportées par Django.
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }
