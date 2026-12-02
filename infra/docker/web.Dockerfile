@@ -11,7 +11,7 @@ RUN npm run build
 
 # --- Étape 2 : service des fichiers statiques ----------------------------------------------
 # Image NGINX officielle « unprivileged » : écoute sur 8080 et s'exécute sans root.
-FROM nginxinc/nginx-unprivileged:1.27.3-alpine AS execution
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine AS execution
 ENV KEYCLOAK_URL=http://localhost:8080 \
     KEYCLOAK_REALM=saint-charles \
     KEYCLOAK_CLIENT=saint-charles-web \
