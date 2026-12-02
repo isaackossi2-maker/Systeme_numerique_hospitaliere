@@ -36,12 +36,16 @@ jobs:
       # Clés de test générées pour la CI (32 octets base64), sans valeur hors du pipeline.
       CHIFFREMENT_CLES: v1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
       EMPREINTE_CLE: ZmVkY2JhOTg3NjU0MzIxMGZlZGNiYTk4NzY1NDMyMTA=
+      # On teste en mode PRODUCTION (DEBUG désactivé), mais le client de test parle HTTP :
+      # sans ceci, la redirection HTTPS renverrait des 301 à chaque requête.
+      DJANGO_DEBUG: "false"
+      SECURE_SSL_REDIRECT: "false"
     defaults:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -55,7 +59,7 @@ jobs:
         run: pytest --cov --cov-report=xml --cov-fail-under=70
       - name: 100 % de couverture sur les règles d'accès (section 6)
         run: coverage report --include="apps/commun/permissions.py,apps/commun/lien_soins.py,apps/commun/vues.py" --fail-under=100
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: couverture-api, path: backend/coverage.xml }
 
   # --- 1. Vérifications : front-end ---------------------------------------------------
@@ -66,8 +70,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -83,7 +87,7 @@ jobs:
     name: Recherche de secrets
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: gitleaks/gitleaks-action@v2
         env:
@@ -93,7 +97,7 @@ jobs:
     name: Dépendances vulnérables
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: pip-audit (API)
         run: pipx run pip-audit -r backend/requirements.txt
       - name: npm audit (front-end)
@@ -104,26 +108,26 @@ jobs:
     name: Analyse des images (Trivy)
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Construire l'image de l'API
         run: docker build -f infra/docker/api.Dockerfile -t api:ci backend
       - name: Construire l'image web
         run: docker build -f infra/docker/web.Dockerfile --build-context infra=infra/docker -t web:ci frontend
       - name: Trivy — API
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with: { image-ref: "api:ci", severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
       - name: Trivy — web
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with: { image-ref: "web:ci", severity: "CRITICAL,HIGH", exit-code: "1", ignore-unfixed: true }
       - name: Trivy — configuration (Dockerfiles, Helm)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25  # v0.36.0
         with: { scan-type: config, scan-ref: infra, severity: "CRITICAL,HIGH", exit-code: "1" }
 
   helm:
     name: Validation du chart Helm
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: azure/setup-helm@v4
         with: { version: v3.16.4 }
       - run: helm lint infra/helm/saint-charles -f infra/helm/saint-charles/values-production.yaml

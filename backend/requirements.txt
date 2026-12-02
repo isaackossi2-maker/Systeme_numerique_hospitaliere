@@ -1,4 +1,4 @@
-# Dépendances de production (versions fixées : builds reproductibles)
+# DÃ©pendances de production (versions fixÃ©es : builds reproductibles)
 Django==5.2.19
 djangorestframework==3.18.3
 drf-spectacular==0.30.0
@@ -8,7 +8,7 @@ PyJWT[crypto]==2.15.1
 cryptography==50.0.2
 celery[redis]==5.7.0
 redis==8.2.0
-requests==2.32.3
+requests==2.34.2
 django-cors-headers==4.9.0
 gunicorn==27.0.1
 Faker==40.63.0
