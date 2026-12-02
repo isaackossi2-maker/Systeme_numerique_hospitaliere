@@ -1,0 +1,114 @@
+# Entrée HTTPS : TLS (cert-manager), HSTS, limitation du débit. Seul le front-end est
+# exposé ; il relaie /api vers l'API dans le cluster.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: saint-charles
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.ingress.emetteurCertificat }}
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/hsts: "true"
+    nginx.ingress.kubernetes.io/hsts-max-age: "63072000"
+    nginx.ingress.kubernetes.io/hsts-include-subdomains: "true"
+    nginx.ingress.kubernetes.io/ssl-protocols: "TLSv1.2 TLSv1.3"
+    nginx.ingress.kubernetes.io/limit-rps: {{ .Values.ingress.limiteRequetesParSeconde | quote }}
+    nginx.ingress.kubernetes.io/proxy-body-size: "2m"
+spec:
+  ingressClassName: {{ .Values.ingress.classe }}
+  tls:
+    - hosts: [{{ .Values.ingress.hote | quote }}]
+      secretName: saint-charles-tls
+  rules:
+    - host: {{ .Values.ingress.hote | quote }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend: { service: { name: web, port: { name: http } } }
+---
+# Segmentation réseau (section 8) : tout est refusé par défaut, puis on ouvre
+# UNIQUEMENT les flux nécessaires.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: refus-par-defaut
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dns-sortant
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to: [{ namespaceSelector: {}, podSelector: { matchLabels: { k8s-app: kube-dns } } }]
+      ports: [{ protocol: UDP, port: 53 }, { protocol: TCP, port: 53 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: web
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: web } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ .Values.espaceNomsIngress }} } } }]
+      ports: [{ port: 8080 }]
+  egress:
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: api } } }]
+      ports: [{ port: 8000 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api
+spec:
+  podSelector: { matchLabels: { app.kubernetes.io/name: api } }
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from: [{ podSelector: { matchLabels: { app.kubernetes.io/name: web } } }]
+      ports: [{ port: 8000 }]
+  egress:
+    # Seuls l'API, les workers et le Job de migration parlent à PostgreSQL (voir « base-de-donnees »).
+    - to: [{ podSelector: { matchLabels: { cnpg.io/cluster: saint-charles-db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: redis } } }]
+      ports: [{ port: 6379 }]
+    - to: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: {{ .Values.espaceNomsKeycloak }} } } }]
+      ports: [{ port: 8080 }, { port: 8443 }]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: workers
+spec:
+  podSelector:
+    matchExpressions: [{ key: app.kubernetes.io/name, operator: In, values: [worker, planificateur, migration] }]
+  policyTypes: [Ingress, Egress]
+  egress:
+    - to: [{ podSelector: { matchLabels: { cnpg.io/cluster: saint-charles-db } } }]
+      ports: [{ port: 5432 }]
+    - to: [{ podSelector: { matchLabels: { app.kubernetes.io/name: redis } } }]
+      ports: [{ port: 6379 }]
+    - to: [{ ipBlock: { cidr: 0.0.0.0/0, except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16] } }]
+      ports: [{ port: 587 }]          # relais SMTP (rappels, alertes) hébergé au Canada
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: base-de-donnees
+spec:
+  podSelector: { matchLabels: { cnpg.io/cluster: saint-charles-db } }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions: [{ key: app.kubernetes.io/name, operator: In, values: [api, worker, planificateur, migration] }]
+        - podSelector: { matchLabels: { cnpg.io/cluster: saint-charles-db } }   # réplication
+      ports: [{ port: 5432 }]
+    - from: [{ namespaceSelector: { matchLabels: { kubernetes.io/metadata.name: cnpg-system } } }]
+      ports: [{ port: 8000 }]          # l'opérateur interroge l'état des instances

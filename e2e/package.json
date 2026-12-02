@@ -1,0 +1,13 @@
+{
+  "name": "saint-charles-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "@types/node": "22.20.7",
+    "otplib": "12.0.1"
+  }
+}

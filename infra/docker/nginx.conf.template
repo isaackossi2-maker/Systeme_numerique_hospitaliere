@@ -1,0 +1,42 @@
+# Serveur du front-end React (PWA). Les ${VARIABLES} sont remplacées au démarrage
+# du conteneur (envsubst) : la même image sert tous les environnements.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;                       # ne pas révéler la version de NGINX
+
+    # --- Configuration d'exécution lue par l'application -------------------------------
+    location = /config.js {
+        include /etc/nginx/conf.d/entetes-securite.inc;
+        add_header Cache-Control "no-store" always;
+        default_type application/javascript;
+        return 200 "window.__CONFIG__ = { keycloakUrl: '${KEYCLOAK_URL}', keycloakRealm: '${KEYCLOAK_REALM}', keycloakClient: '${KEYCLOAK_CLIENT}' };";
+    }
+
+    # --- API : relayée vers le service Django (même origine, donc pas de CORS) ---------
+    # L'API envoie ses propres en-têtes de sécurité (CSP stricte, no-store).
+    location /api/ {
+        proxy_pass ${API_URL};
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        client_max_body_size 2m;
+    }
+
+    # --- Fichiers statiques versionnés : cache long ; index.html : jamais en cache ------
+    location /assets/ {
+        include /etc/nginx/conf.d/entetes-securite.inc;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+    location = /sw.js {
+        include /etc/nginx/conf.d/entetes-securite.inc;
+        add_header Cache-Control "no-cache" always;
+    }
+    location / {
+        include /etc/nginx/conf.d/entetes-securite.inc;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;          # application monopage : React Router gère l'URL
+    }
+}

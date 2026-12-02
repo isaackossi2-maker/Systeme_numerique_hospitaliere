@@ -1,0 +1,23 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["tests.py", "test_*.py"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["apps", "config"]
+omit = ["*/migrations/*", "*/tests*", "manage.py", "config/wsgi.py", "config/asgi.py"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "S", "UP", "DJ"]
+ignore = ["S101"]  # assert est normal dans les tests
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests*.py" = ["S105", "S106"]
+"**/fabriques.py" = ["S105", "S106", "S324"]
+# Données FICTIVES : le hasard non cryptographique est voulu (graine fixe, reproductible).
+"**/charger_demo.py" = ["S311"]

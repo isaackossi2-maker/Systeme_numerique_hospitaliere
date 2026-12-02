@@ -1,0 +1,36 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: saint-charles-api
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+data:
+  {{- range $cle, $valeur := .Values.api.env }}
+  {{ $cle }}: {{ $valeur | quote }}
+  {{- end }}
+  OIDC_ISSUER: "{{ .Values.keycloak.url }}/realms/{{ .Values.keycloak.realm }}"
+  REDIS_URL: "redis://{{ .Values.redis.hote }}:6379/0"
+  KEYCLOAK_ADMIN_URL: {{ .Values.keycloak.urlInterne | quote }}
+  KEYCLOAK_REALM: {{ .Values.keycloak.realm | quote }}
+  KEYCLOAK_CLIENT_WEB: {{ .Values.keycloak.client | quote }}
+---
+# Secrets applicatifs synchronisés depuis Vault (aucun secret dans Git ni dans l'image).
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: saint-charles-api
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+spec:
+  refreshInterval: {{ .Values.secrets.rafraichissement }}
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: {{ .Values.secrets.magasin }}
+  target:
+    name: saint-charles-api
+    creationPolicy: Owner
+  data:
+    {{- range list "DJANGO_SECRET_KEY" "CHIFFREMENT_CLES" "CHIFFREMENT_CLE_ACTIVE" "EMPREINTE_CLE" "EMAIL_HOST_USER" "EMAIL_HOST_PASSWORD" "KEYCLOAK_ADMIN_CLIENT_SECRET" }}
+    - secretKey: {{ . }}
+      remoteRef:
+        key: {{ $.Values.secrets.cheminVault }}
+        property: {{ . }}
+    {{- end }}

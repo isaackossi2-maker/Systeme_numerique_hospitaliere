@@ -1,0 +1,3 @@
+# Mis à jour automatiquement par le pipeline (étape 4) à chaque fusion dans main.
+image:
+  tag: "a-remplacer-par-le-pipeline"

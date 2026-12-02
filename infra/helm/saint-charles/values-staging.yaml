@@ -1,0 +1,27 @@
+# Préproduction : même architecture, plus petite. Données FICTIVES en volume réaliste.
+domaine: staging.saint-charles.example
+keycloak:
+  url: https://auth.staging.saint-charles.example
+api:
+  replicas: 2
+  autoscaling: { min: 2, max: 4, cibleCpu: 70 }
+  pdbMinDisponible: 1
+  env:
+    DJANGO_ALLOWED_HOSTS: "app.staging.saint-charles.example"
+    CORS_ORIGINES: "https://app.staging.saint-charles.example"
+    URL_PORTAIL: "https://app.staging.saint-charles.example"
+    JITSI_URL: "https://visio.staging.saint-charles.example"
+    CHARGER_DONNEES_DEMO: "true"
+worker: { replicas: 1 }
+web: { replicas: 1 }
+ingress:
+  hote: app.staging.saint-charles.example
+  emetteurCertificat: letsencrypt-staging
+secrets:
+  cheminVault: saint-charles/staging/api
+postgresql:
+  instances: 2
+  stockage: 20Gi
+  sauvegarde:
+    destination: s3://saint-charles-sauvegardes-ca-central/staging-postgres
+    retention: 14d

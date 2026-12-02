@@ -1,0 +1,3 @@
+# Mis à jour par le pipeline (étape 5) sur une étiquette de version, après approbation.
+image:
+  tag: "a-remplacer-par-le-pipeline"

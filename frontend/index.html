@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr-CA">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b3c52" />
+    <meta name="description" content="Plateforme numérique de l'Hôpital Saint-Charles" />
+    <link rel="icon" type="image/svg+xml" href="/icone.svg" />
+    <link rel="apple-touch-icon" href="/icone-192.png" />
+    <title>Hôpital Saint-Charles</title>
+  </head>
+  <body>
+    <noscript>Cette application nécessite JavaScript.</noscript>
+    <div id="root"></div>
+    <!-- Configuration d'exécution (adresse de Keycloak, etc.), générée par NGINX. -->
+    <script src="/config.js"></script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

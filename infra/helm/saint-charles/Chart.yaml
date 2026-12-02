@@ -1,0 +1,7 @@
+apiVersion: v2
+name: saint-charles
+description: Plateforme numérique de l'Hôpital Saint-Charles (API Django, workers Celery, front-end React)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+kubeVersion: ">=1.28.0-0"

@@ -1,0 +1,8 @@
+# Production : cluster multizone dans une région canadienne (section 12).
+api:
+  replicas: 3
+  autoscaling: { min: 3, max: 12, cibleCpu: 65 }
+  pdbMinDisponible: 2
+postgresql:
+  instances: 3          # primaire + 2 répliques réparties sur 3 zones
+  stockage: 100Gi

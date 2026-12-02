@@ -1,0 +1,112 @@
+# Plateforme Hôpital Saint-Charles : environnement de DÉVELOPPEMENT.
+#   docker compose up --build        puis   http://localhost:5180
+# Les secrets viennent du fichier .env (jamais versionné ; voir .env.example).
+# En production, ces mêmes images sont déployées par Helm dans Kubernetes.
+
+name: saint-charles
+
+x-api-env: &api-env
+  env_file: .env
+  environment:
+    DATABASE_URL: postgres://app:${DB_PASSWORD}@db:5432/saint_charles
+    REDIS_URL: redis://redis:6379/0
+    OIDC_ISSUER: http://localhost:8080/realms/saint-charles
+    OIDC_JWKS_URL: http://keycloak:8080/realms/saint-charles/protocol/openid-connect/certs
+    EMAIL_HOST: mailpit
+    EMAIL_PORT: "1025"
+    KEYCLOAK_ADMIN_URL: http://keycloak:8080      # API d'administration (réseau interne)
+
+services:
+  db:
+    image: postgres:16.6-alpine
+    environment:
+      POSTGRES_DB: saint_charles
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Définissez DB_PASSWORD dans .env}
+    volumes: [db-data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:55432:5432"]    # exposé sur la machine locale seulement (55432 : évite un port réservé)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d saint_charles"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]   # cache et file : pas de persistance en dev
+    ports: ["127.0.0.1:56379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0.7
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Définissez KEYCLOAK_ADMIN_PASSWORD dans .env}
+      KC_HOSTNAME: http://localhost:8080          # l'émetteur (iss) des jetons
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"     # l'API peut joindre http://keycloak:8080
+      KC_HEALTH_ENABLED: "true"
+      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx512m"
+      # Substitués dans le fichier du domaine à l'import (${KC_...}) : aucun secret dans Git.
+      KC_SECRET_ADMIN_API: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?Définissez KEYCLOAK_ADMIN_CLIENT_SECRET dans .env}
+      KC_SMTP_HOST: mailpit
+      KC_SMTP_PORT: "1025"
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
+    ports: ["127.0.0.1:8080:8080", "[::1]:8080:8080"]   # IPv4 et IPv6 : « localhost » répond vite
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:v1.21
+    ports: ["127.0.0.1:8025:8025"]      # interface web : tous les courriels envoyés y sont interceptés
+
+  api:
+    build: { context: ./backend, dockerfile: ../infra/docker/api.Dockerfile }
+    <<: *api-env
+    command: ["/app/demarrage.sh"]       # migrations + données fictives + gunicorn
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=2)"]
+      interval: 10s
+      start_period: 60s
+      retries: 10
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
+    ports: ["127.0.0.1:8000:8000"]
+    read_only: true
+    tmpfs: [/tmp]
+
+  worker:
+    build: { context: ./backend, dockerfile: ../infra/docker/api.Dockerfile }
+    <<: *api-env
+    command: ["celery", "-A", "config", "worker", "-B", "-l", "info", "--concurrency", "2", "-s", "/tmp/celerybeat-schedule"]
+    healthcheck:   # le worker ne sert pas de HTTP : on lui demande s'il répond via Redis
+      test: ["CMD-SHELL", "celery -A config inspect ping -d celery@$$HOSTNAME --timeout 5 | grep -q pong"]
+      interval: 30s
+      start_period: 30s
+    depends_on:
+      api: { condition: service_healthy }
+    read_only: true
+    tmpfs: [/tmp]
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: ../infra/docker/web.Dockerfile
+      additional_contexts:
+        infra: ./infra/docker
+    environment:
+      KEYCLOAK_URL: http://localhost:8080
+      API_URL: http://api:8000
+    depends_on: [api]
+    ports: ["127.0.0.1:5180:8080", "[::1]:5180:8080"]   # http://localhost:5180
+    read_only: true
+    # conf générée au démarrage à partir du gabarit ; NGINX tourne sans root (UID 101)
+    tmpfs: ["/tmp", "/etc/nginx/conf.d:uid=101,gid=101"]
+
+volumes:
+  db-data:

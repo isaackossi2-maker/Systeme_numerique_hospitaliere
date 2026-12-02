@@ -1,0 +1,10 @@
+# En-têtes de sécurité (section 5.5), inclus dans CHAQUE bloc « location ».
+# Piège NGINX : un add_header dans une location ANNULE tous ceux hérités du bloc
+# server. En les incluant partout, aucune réponse ne peut les perdre.
+# CSP : seuls nos scripts s'exécutent ; connexions limitées à l'API et à Keycloak.
+# 'unsafe-inline' pour les STYLES seulement (MUI injecte ses styles), jamais pour les scripts.
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' ${KEYCLOAK_URL}; frame-src ${KEYCLOAK_URL}; frame-ancestors 'none'; base-uri 'self'; form-action 'self' ${KEYCLOAK_URL}; object-src 'none'" always;
+add_header X-Frame-Options "DENY" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "same-origin" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;

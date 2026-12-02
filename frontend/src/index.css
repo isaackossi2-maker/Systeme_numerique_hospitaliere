@@ -1,0 +1,17 @@
+/* Lien d'évitement (WCAG 2.4.1) : invisible jusqu'à ce qu'il reçoive le focus au clavier. */
+.lien-evitement {
+  position: absolute;
+  left: -10000px;
+  top: 8px;
+  z-index: 2000;
+  padding: 8px 16px;
+  background: #fff;
+  color: #0b3c52;
+  font-weight: 600;
+}
+.lien-evitement:focus {
+  left: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

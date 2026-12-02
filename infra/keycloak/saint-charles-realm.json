@@ -1,0 +1,466 @@
+{
+  "realm": "saint-charles",
+  "displayName": "Hôpital Saint-Charles",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "resetPasswordAllowed": true,
+  "rememberMe": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "permanentLockout": false,
+  "passwordPolicy": "length(12) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername(undefined) and passwordHistory(5)",
+  "ssoSessionIdleTimeout": 900,
+  "ssoSessionMaxLifespan": 36000,
+  "accessTokenLifespan": 300,
+  "accessTokenLifespanForImplicitFlow": 300,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "otpPolicyLookAheadWindow": 1,
+  "webAuthnPolicyRpEntityName": "Hôpital Saint-Charles",
+  "webAuthnPolicyUserVerificationRequirement": "required",
+  "browserFlow": "navigateur-2fa-personnel",
+  "roles": {
+    "realm": [
+      {
+        "name": "personnel",
+        "description": "Tout membre du personnel : déclenche la 2FA obligatoire."
+      },
+      {
+        "name": "admin_ti",
+        "description": "Administrateur TI",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "personnel"
+          ]
+        }
+      },
+      {
+        "name": "admission",
+        "description": "Agent d'admission",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "personnel"
+          ]
+        }
+      },
+      {
+        "name": "medecin",
+        "description": "Médecin",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "personnel"
+          ]
+        }
+      },
+      {
+        "name": "infirmier",
+        "description": "Infirmier(ère)",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "personnel"
+          ]
+        }
+      },
+      {
+        "name": "stocks",
+        "description": "Gestionnaire des stocks",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "personnel"
+          ]
+        }
+      },
+      {
+        "name": "direction",
+        "description": "Direction",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "personnel"
+          ]
+        }
+      },
+      {
+        "name": "rprp",
+        "description": "Responsable de la protection des renseignements personnels",
+        "composite": true,
+        "composites": {
+          "realm": [
+            "personnel"
+          ]
+        }
+      },
+      {
+        "name": "patient",
+        "description": "Patient (portail)"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "saint-charles-web",
+      "name": "Application web (PWA)",
+      "description": "Client public : le navigateur ne peut pas garder de secret, d'où PKCE (S256).",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "redirectUris": [
+        "http://localhost:5180/*",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:5180",
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:5180/*##http://localhost:5173/*"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "saint-charles-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "saint-charles-api",
+      "name": "API REST",
+      "description": "Représente l'API : sert d'audience (aud) des jetons. Aucun flux de connexion.",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    },
+    {
+      "clientId": "outils-dev",
+      "name": "Outils de développement (DEV SEULEMENT)",
+      "description": "Permet d'obtenir un jeton en ligne de commande pour tester l'API. NE JAMAIS créer ce client en préproduction ni en production : le flux « mot de passe » contourne la 2FA.",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocolMappers": [
+        {
+          "name": "audience-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "saint-charles-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "saint-charles-admin-api",
+      "name": "API : administration des comptes",
+      "description": "Compte de service de l'API Django : inviter le personnel, gérer les rôles, finaliser l'inscription des patients. Droits limités à la gestion des utilisateurs du domaine. Secret injecté par variable d'environnement.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KC_SECRET_ADMIN_API}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false
+    }
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "navigateur-2fa-personnel",
+      "description": "Connexion navigateur : mot de passe pour tous, 2FA obligatoire pour le rôle « personnel ».",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "flowAlias": "formulaires-saint-charles",
+          "requirement": "ALTERNATIVE",
+          "priority": 20,
+          "autheticatorFlow": true,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "formulaires-saint-charles",
+      "description": "Mot de passe, puis 2FA conditionnelle.",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "flowAlias": "2fa-si-personnel",
+          "requirement": "CONDITIONAL",
+          "priority": 20,
+          "autheticatorFlow": true,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "2fa-si-personnel",
+      "description": "Si l'utilisateur a le rôle « personnel » : code TOTP obligatoire (configuration imposée au premier login).",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "conditional-user-role",
+          "authenticatorConfig": "role-personnel",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "autheticatorFlow": false,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "role-personnel",
+      "config": {
+        "condUserRole": "personnel",
+        "negate": "false"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "admin.ti",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Alex",
+      "lastName": "Bouchard",
+      "email": "admin.ti@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admin_ti"
+      ]
+    },
+    {
+      "username": "admission",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sophie",
+      "lastName": "Côté",
+      "email": "admission@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "admission"
+      ]
+    },
+    {
+      "username": "dr.martin",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Julien",
+      "lastName": "Martin",
+      "email": "dr.martin@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "medecin"
+      ]
+    },
+    {
+      "username": "dre.lefebvre",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Claire",
+      "lastName": "Lefebvre",
+      "email": "dre.lefebvre@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "medecin"
+      ]
+    },
+    {
+      "username": "inf.roy",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Mélanie",
+      "lastName": "Roy",
+      "email": "inf.roy@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "infirmier"
+      ]
+    },
+    {
+      "username": "stocks",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Karim",
+      "lastName": "Haddad",
+      "email": "stocks@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "stocks"
+      ]
+    },
+    {
+      "username": "direction",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Hélène",
+      "lastName": "Pelletier",
+      "email": "direction@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "direction"
+      ]
+    },
+    {
+      "username": "rprp",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Girard",
+      "email": "rprp@saint-charles.example",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "rprp"
+      ]
+    },
+    {
+      "username": "patient.tremblay",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Marie",
+      "lastName": "Tremblay",
+      "email": "patient.tremblay@exemple.test",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Demo-Hopital-2026!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "patient"
+      ]
+    },
+    {
+      "username": "service-account-saint-charles-admin-api",
+      "enabled": true,
+      "serviceAccountClientId": "saint-charles-admin-api",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "verifyEmail": true,
+  "smtpServer": {
+    "host": "${KC_SMTP_HOST}",
+    "port": "${KC_SMTP_PORT}",
+    "from": "ne-pas-repondre@saint-charles.example",
+    "fromDisplayName": "Hôpital Saint-Charles",
+    "auth": "false",
+    "ssl": "false",
+    "starttls": "false"
+  }
+}

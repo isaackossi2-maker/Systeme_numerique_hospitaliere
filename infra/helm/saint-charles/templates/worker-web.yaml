@@ -1,0 +1,104 @@
+{{- $api := dict "Values" .Values "composant" "api" -}}
+{{- $web := dict "Values" .Values "composant" "web" -}}
+# Workers Celery : même image que l'API, autre commande.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+    app.kubernetes.io/name: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  selector:
+    matchLabels: { app.kubernetes.io/name: worker }
+  template:
+    metadata:
+      labels: {{- include "sc.etiquettes" . | nindent 8 }}
+        app.kubernetes.io/name: worker
+    spec:
+      {{- include "sc.securitePod" . | nindent 6 }}
+      automountServiceAccountToken: false
+      containers:
+        - name: worker
+          image: {{ include "sc.image" $api }}
+          command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency", "2"]
+          {{- include "sc.envApi" . | nindent 10 }}
+          {{- include "sc.securiteConteneur" . | nindent 10 }}
+          resources: {{- toYaml .Values.worker.ressources | nindent 12 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 64Mi } }]
+---
+# Planificateur Celery beat : UNE seule instance (sinon les rappels partiraient en double).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: planificateur
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+    app.kubernetes.io/name: planificateur
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: planificateur }
+  template:
+    metadata:
+      labels: {{- include "sc.etiquettes" . | nindent 8 }}
+        app.kubernetes.io/name: planificateur
+    spec:
+      {{- include "sc.securitePod" . | nindent 6 }}
+      automountServiceAccountToken: false
+      containers:
+        - name: beat
+          image: {{ include "sc.image" $api }}
+          command: ["celery", "-A", "config", "beat", "-l", "info", "-s", "/tmp/celerybeat-schedule"]
+          {{- include "sc.envApi" . | nindent 10 }}
+          {{- include "sc.securiteConteneur" . | nindent 10 }}
+          resources: { requests: { cpu: 20m, memory: 128Mi }, limits: { cpu: 200m, memory: 256Mi } }
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: { medium: Memory, sizeLimit: 16Mi } }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+    app.kubernetes.io/name: web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels: { app.kubernetes.io/name: web }
+  template:
+    metadata:
+      labels: {{- include "sc.etiquettes" . | nindent 8 }}
+        app.kubernetes.io/name: web
+    spec:
+      {{- include "sc.securitePod" . | nindent 6 }}
+      automountServiceAccountToken: false
+      containers:
+        - name: web
+          image: {{ include "sc.image" $web }}
+          ports: [{ name: http, containerPort: 8080 }]
+          env:
+            - { name: KEYCLOAK_URL, value: {{ .Values.keycloak.url | quote }} }
+            - { name: KEYCLOAK_REALM, value: {{ .Values.keycloak.realm | quote }} }
+            - { name: KEYCLOAK_CLIENT, value: {{ .Values.keycloak.client | quote }} }
+            - { name: API_URL, value: "http://api:8000" }
+          {{- include "sc.securiteConteneur" . | nindent 10 }}
+          resources: {{- toYaml .Values.web.ressources | nindent 12 }}
+          readinessProbe: { httpGet: { path: /, port: http }, periodSeconds: 10 }
+          livenessProbe: { httpGet: { path: /, port: http }, periodSeconds: 20 }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+            - { name: conf, mountPath: /etc/nginx/conf.d }
+      volumes:
+        - { name: tmp, emptyDir: { medium: Memory, sizeLimit: 32Mi } }
+        - { name: conf, emptyDir: { medium: Memory, sizeLimit: 1Mi } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+spec:
+  selector: { app.kubernetes.io/name: web }
+  ports: [{ name: http, port: 80, targetPort: http }]

@@ -1,0 +1,82 @@
+# Valeurs par défaut du chart. Les fichiers values-staging.yaml et values-production.yaml
+# les surchargent. AUCUN secret ici : ils viennent de Vault via External Secrets.
+
+image:
+  registre: ghcr.io/hopital-saint-charles
+  # Remplacé par le pipeline (identifiant du commit) : la MÊME image passe de la
+  # préproduction à la production sans être reconstruite.
+  tag: "a-remplacer-par-le-pipeline"
+  pullPolicy: IfNotPresent
+
+domaine: saint-charles.example
+keycloak:
+  url: https://auth.saint-charles.example
+  # Adresse interne au cluster, pour l'API d'administration (compte de service).
+  urlInterne: http://keycloak.keycloak.svc.cluster.local:8080
+  realm: saint-charles
+  client: saint-charles-web
+
+api:
+  replicas: 3
+  ressources:
+    requests: { cpu: 250m, memory: 384Mi }
+    limits: { cpu: "1", memory: 768Mi }
+  autoscaling:            # section 6 : 500 utilisateurs simultanés, mise à l'échelle horizontale
+    min: 3
+    max: 12
+    cibleCpu: 65
+  pdbMinDisponible: 2     # jamais moins de 2 réplicas pendant une mise à jour ou un drain de nœud
+  env:
+    DJANGO_DEBUG: "false"
+    DJANGO_ALLOWED_HOSTS: "app.saint-charles.example"
+    NUM_PROXIES: "1"
+    LIMITE_UTILISATEUR: "600/min"
+    CORS_ORIGINES: "https://app.saint-charles.example"
+    URL_PORTAIL: "https://app.saint-charles.example"
+    OIDC_AUDIENCE: "saint-charles-api"
+    JITSI_URL: "https://visio.saint-charles.example"
+    EMAIL_HOST: "smtp.saint-charles.example"
+    EMAIL_PORT: "587"
+    EMAIL_USE_TLS: "true"
+    CHARGER_DONNEES_DEMO: "false"
+
+worker:
+  replicas: 2
+  ressources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { cpu: 500m, memory: 512Mi }
+
+web:
+  replicas: 2
+  ressources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { cpu: 250m, memory: 128Mi }
+
+ingress:
+  classe: nginx
+  emetteurCertificat: letsencrypt-production   # cert-manager
+  hote: app.saint-charles.example
+  limiteRequetesParSeconde: "20"
+
+# Secrets : chemin dans Vault, synchronisé par External Secrets Operator.
+secrets:
+  magasin: vault-saint-charles       # ClusterSecretStore
+  cheminVault: saint-charles/production/api
+  rafraichissement: 1h
+
+postgresql:
+  # Opérateur CloudNativePG (section 9.3) : primaire + réplique, PITR (section 11).
+  instances: 2
+  stockage: 50Gi
+  classeStockage: chiffre-rwo          # StorageClass à volumes chiffrés au repos
+  sauvegarde:
+    destination: s3://saint-charles-sauvegardes-ca-central/postgres
+    endpoint: https://s3.ca-central.example
+    retention: 35d                       # quotidiennes pendant 35 jours
+    secret: sauvegarde-s3                # identifiants S3 (ExternalSecret)
+
+redis:
+  hote: redis-master.saint-charles.svc.cluster.local
+
+espaceNomsIngress: ingress-nginx
+espaceNomsKeycloak: keycloak

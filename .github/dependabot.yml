@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule: { interval: weekly }
+    labels: [dependances, securite]
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule: { interval: weekly }
+    labels: [dependances, securite]
+    groups:
+      mui: { patterns: ["@mui/*"] }
+  - package-ecosystem: docker
+    directory: /infra/docker
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

@@ -1,0 +1,27 @@
+# Étape 2 : analyse statique de sécurité (CodeQL) sur chaque PR et chaque semaine.
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyser:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        langage: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.langage }}
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3

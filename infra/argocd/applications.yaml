@@ -1,0 +1,42 @@
+# Argo CD (GitOps, section 9.3) : le cluster est synchronisé avec ce dépôt.
+# Préproduction : suit la branche main (tag d'image mis à jour par le pipeline).
+# Production : suit les étiquettes de version, synchronisation MANUELLE (approbation).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: saint-charles-staging
+  namespace: argocd
+spec:
+  project: saint-charles
+  source:
+    repoURL: https://github.com/hopital-saint-charles/plateforme.git
+    targetRevision: main
+    path: infra/helm/saint-charles
+    helm:
+      valueFiles: [values.yaml, values-staging.yaml, valeurs-image-staging.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: saint-charles
+  syncPolicy:
+    automated: { prune: true, selfHeal: true }
+    syncOptions: [CreateNamespace=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: saint-charles-production
+  namespace: argocd
+spec:
+  project: saint-charles
+  source:
+    repoURL: https://github.com/hopital-saint-charles/plateforme.git
+    targetRevision: "v*"                 # dernière version étiquetée
+    path: infra/helm/saint-charles
+    helm:
+      valueFiles: [values.yaml, values-production.yaml, valeurs-image-production.yaml]
+  destination:
+    server: https://kubernetes.prod-ca.example   # cluster de production (région canadienne)
+    namespace: saint-charles
+  syncPolicy:
+    syncOptions: [CreateNamespace=true]
+    # Pas de « automated » : un humain approuve chaque synchronisation en production.

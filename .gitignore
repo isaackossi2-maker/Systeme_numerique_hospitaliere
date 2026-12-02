@@ -1,0 +1,24 @@
+# Secrets : JAMAIS dans Git (énoncé, section 5.1)
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+staticfiles/
+
+# Node
+node_modules/
+dist/
+
+# Éditeurs
+.vscode/
+.idea/
+
+# Secrets TOTP des comptes de démonstration créés par les tests e2e (dev local)
+e2e/.secrets-totp.json
+e2e/test-results/
+e2e/playwright-report/

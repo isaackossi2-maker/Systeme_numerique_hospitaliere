@@ -1,0 +1,83 @@
+{{- $api := dict "Values" .Values "composant" "api" -}}
+# PostgreSQL 16 géré par CloudNativePG (section 9.3) :
+#   - primaire + répliques réparties sur les zones ;
+#   - archivage CONTINU des journaux de transactions (WAL) => PITR, RPO <= 15 min (section 11) ;
+#   - sauvegardes chiffrées dans un stockage objet d'une 2e région canadienne.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: saint-charles-db
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+spec:
+  instances: {{ .Values.postgresql.instances }}
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.6
+  primaryUpdateStrategy: unsupervised
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+  postgresql:
+    parameters:
+      ssl_min_protocol_version: TLSv1.2
+      archive_timeout: "5min"            # un segment WAL archivé au moins toutes les 5 min
+      log_connections: "on"
+  storage:
+    size: {{ .Values.postgresql.stockage }}
+    storageClass: {{ .Values.postgresql.classeStockage }}
+  affinity:
+    topologyKey: topology.kubernetes.io/zone
+  backup:
+    retentionPolicy: {{ .Values.postgresql.sauvegarde.retention | quote }}
+    barmanObjectStore:
+      destinationPath: {{ .Values.postgresql.sauvegarde.destination }}
+      endpointURL: {{ .Values.postgresql.sauvegarde.endpoint }}
+      s3Credentials:
+        accessKeyId: { name: {{ .Values.postgresql.sauvegarde.secret }}, key: ACCESS_KEY_ID }
+        secretAccessKey: { name: {{ .Values.postgresql.sauvegarde.secret }}, key: SECRET_ACCESS_KEY }
+      wal:
+        compression: gzip
+        encryption: AES256
+      data:
+        compression: gzip
+        encryption: AES256
+---
+# Sauvegarde complète quotidienne (2 h du matin).
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: saint-charles-db-quotidienne
+spec:
+  schedule: "0 0 2 * * *"
+  backupOwnerReference: self
+  cluster: { name: saint-charles-db }
+---
+# Migrations de schéma : Job exécuté AVANT la mise à jour des pods (hook Helm / Argo CD).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migration-{{ .Values.image.tag | trunc 12 | trimSuffix "-" | lower }}
+  labels: {{- include "sc.etiquettes" . | nindent 4 }}
+    app.kubernetes.io/name: migration
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+    argocd.argoproj.io/hook: PreSync
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: migration
+    spec:
+      restartPolicy: Never
+      {{- include "sc.securitePod" . | nindent 6 }}
+      automountServiceAccountToken: false
+      containers:
+        - name: migration
+          image: {{ include "sc.image" $api }}
+          command: ["sh", "-c", "python manage.py migrate --noinput && if [ \"$CHARGER_DONNEES_DEMO\" = true ]; then python manage.py charger_demo; fi"]
+          {{- include "sc.envApi" . | nindent 10 }}
+          {{- include "sc.securiteConteneur" . | nindent 10 }}
+          volumeMounts: [{ name: tmp, mountPath: /tmp }]
+      volumes: [{ name: tmp, emptyDir: {} }]
