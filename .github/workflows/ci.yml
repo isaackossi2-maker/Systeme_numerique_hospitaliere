@@ -7,6 +7,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  # Chaque lundi : de nouvelles failles sont publiées même quand le code ne change pas
+  # (dépendances, images de base). Une image saine aujourd'hui ne l'est plus dans un mois.
+  schedule:
+    - cron: "0 7 * * 1"
 
 permissions:
   contents: read

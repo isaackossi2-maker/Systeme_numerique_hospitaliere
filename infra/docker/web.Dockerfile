@@ -2,7 +2,7 @@
 # Front-end React : construit avec Node, servi par NGINX non root (section 9.1).
 
 # --- Étape 1 : construction ------------------------------------------------------------
-FROM node:22.12.0-alpine3.20 AS construction
+FROM node:22.23.5-alpine3.24 AS construction
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -11,7 +11,14 @@ RUN npm run build
 
 # --- Étape 2 : service des fichiers statiques ----------------------------------------------
 # Image NGINX officielle « unprivileged » : écoute sur 8080 et s'exécute sans root.
-FROM nginxinc/nginx-unprivileged:1.27.3-alpine AS execution
+FROM nginxinc/nginx-unprivileged:1.31.7-alpine3.24 AS execution
+# L'image de base date de sa dernière publication : on applique les correctifs de
+# sécurité Alpine parus depuis (OpenSSL, curl, brotli...), puis on retire curl,
+# inutile ici (la sonde utilise wget). Moins de logiciels = moins de failles.
+USER root
+RUN apk upgrade --no-cache && apk del --no-cache curl
+# Retour explicite à l'utilisateur non root de NGINX (UID 101) : ne pas dépendre de l'image de base.
+USER 101
 ENV KEYCLOAK_URL=http://localhost:8080 \
     KEYCLOAK_REALM=saint-charles \
     KEYCLOAK_CLIENT=saint-charles-web \
