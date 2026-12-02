@@ -4,7 +4,7 @@
 # utilisateur non root, aucun secret dans l'image, sondes /health et /ready.
 
 # --- Étape 1 : construction des dépendances -----------------------------------------
-FROM python:3.12.16-slim-trixie AS construction
+FROM python:3.15.2-slim-trixie AS construction
 ENV PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /construction
 COPY requirements.txt .
@@ -12,7 +12,7 @@ COPY requirements.txt .
 RUN python -m venv /opt/venv && /opt/venv/bin/pip install -r requirements.txt
 
 # --- Étape 2 : image finale, minimale --------------------------------------------------
-FROM python:3.12.16-slim-trixie AS execution
+FROM python:3.15.2-slim-trixie AS execution
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
