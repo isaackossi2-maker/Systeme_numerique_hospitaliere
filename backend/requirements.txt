@@ -11,4 +11,4 @@ redis==8.2.0
 requests==2.34.2
 django-cors-headers==4.9.0
 gunicorn==27.0.1
-Faker==40.63.0
+Faker==40.69.0
