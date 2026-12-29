@@ -12,9 +12,11 @@ export default function PriseRendezVous({ urlCreation, extra, surSucces }: {
   urlCreation: string; extra?: Record<string, unknown>; surSucces: () => void;
 }) {
   const { t } = useTranslation();
-  const demain = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   const [medecin, setMedecin] = useState("");
-  const [jour, setJour] = useState(demain);
+  // Initialiseur « paresseux » : la fonction n'est appelée qu'au PREMIER rendu.
+  // Appeler Date.now() directement dans le corps du composant le rendrait impur
+  // (résultat différent à chaque rendu), ce que React interdit.
+  const [jour, setJour] = useState(() => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10));
   const [virtuel, setVirtuel] = useState(false);
   const medecins = useQuery({ queryKey: ["medecins"], queryFn: () => lire<Clinicien[]>("/comptes/cliniciens/") });
   const creneaux = useQuery({
