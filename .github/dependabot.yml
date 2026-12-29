@@ -20,6 +20,8 @@ updates:
     groups:
       mui: { patterns: ["@mui/*"] }
       react: { patterns: ["react", "react-dom", "@types/react", "@types/react-dom"] }
+      # eslint et @eslint/js doivent avoir la même version majeure : une seule PR pour les deux.
+      eslint: { patterns: ["eslint", "@eslint/*", "typescript-eslint", "eslint-plugin-*", "globals"] }
     ignore:
       # React 18 est exigé par l'énoncé ; React et react-dom doivent toujours évoluer ENSEMBLE.
       - dependency-name: "react"
