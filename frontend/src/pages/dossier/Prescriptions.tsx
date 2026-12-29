@@ -112,7 +112,7 @@ export default function Prescriptions({ patientId }: { patientId: string }) {
 
       <TableauDonnees legende={t("dossier.onglets.prescriptions")} lignes={lignes} cle={(p) => p.id} colonnes={[
         { titre: t("prescriptions.medicament"), rendu: (p) => (
-          <>{p.medicament_libelle}{p.alerte_allergie_ignoree && <Typography variant="caption" color="error" display="block">{t("prescriptions.derogation")}</Typography>}</>
+          <>{p.medicament_libelle}{p.alerte_allergie_ignoree && <Typography variant="caption" color="error" sx={{ display: "block" }}>{t("prescriptions.derogation")}</Typography>}</>
         ) },
         { titre: t("prescriptions.posologie"), rendu: (p) => `${p.dose} · ${p.voie} · ${p.frequence}` },
         { titre: t("prescriptions.prescripteur"), rendu: (p) => p.cree_par_nom },
@@ -127,7 +127,7 @@ export default function Prescriptions({ patientId }: { patientId: string }) {
           <DialogTitle>{t("prescriptions.administrer")} : {administration.medicament_libelle}</DialogTitle>
           <DialogContent>
             <Alert severity="info" sx={{ mb: 2 }}>{t("prescriptions.lienStock")}</Alert>
-            <TextField type="number" label={t("prescriptions.quantite")} value={quantite} inputProps={{ min: 1, max: 100 }}
+            <TextField type="number" label={t("prescriptions.quantite")} value={quantite} slotProps={{ htmlInput: { min: 1, max: 100 } }}
                        onChange={(e) => setQuantite(e.target.value)} />
           </DialogContent>
           <DialogActions>

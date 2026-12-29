@@ -104,8 +104,8 @@ export default function Notes({ patientId }: { patientId: string }) {
       {lignes.map((n) => (
         <Card key={n.id} variant="outlined" component="article">
           <CardContent>
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
-              <Typography fontWeight={600}>{t(`notes.types.${n.type}`)}</Typography>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+              <Typography sx={{ fontWeight: 600 }}>{t(`notes.types.${n.type}`)}</Typography>
               <Chip size="small" color={n.statut === "signee" ? "success" : "default"} label={t(`notes.statut.${n.statut}`)} />
               {n.nb_addenda > 0 && <Chip size="small" color="info" label={t("notes.nbAddenda", { n: n.nb_addenda })} />}
             </Stack>

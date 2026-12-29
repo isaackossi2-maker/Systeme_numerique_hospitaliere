@@ -110,7 +110,7 @@ export default function Stocks() {
                   <MenuItem key={a.id} value={String(a.id)}>{a.nom}</MenuItem>) })}
                 {champ("numero_lot")}
                 {champ("quantite", { type: "number" })}
-                {champ("date_peremption", { type: "date", InputLabelProps: { shrink: true } })}
+                {champ("date_peremption", { type: "date", slotProps: { inputLabel: { shrink: true } } })}
               </>
             ) : (
               <>

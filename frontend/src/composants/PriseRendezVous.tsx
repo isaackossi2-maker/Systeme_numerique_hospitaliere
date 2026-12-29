@@ -40,7 +40,7 @@ export default function PriseRendezVous({ urlCreation, extra, surSucces }: {
           {medecins.data?.map((m) => <MenuItem key={m.id} value={String(m.id)}>{m.nom}{m.service && ` (${m.service})`}</MenuItem>)}
         </TextField>
         <TextField type="date" label={t("rdv.jour")} value={jour} onChange={(e) => setJour(e.target.value)}
-                   InputLabelProps={{ shrink: true }} inputProps={{ min: new Date().toISOString().slice(0, 10) }} />
+                   slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: new Date().toISOString().slice(0, 10) } }} />
         <FormControlLabel control={<Switch checked={virtuel} onChange={(e) => setVirtuel(e.target.checked)} />}
                           label={t("rdv.teleconsultation")} />
       </Stack>
@@ -48,7 +48,7 @@ export default function PriseRendezVous({ urlCreation, extra, surSucces }: {
         <Box>
           <Typography variant="subtitle2" gutterBottom>{t("rdv.creneauxLibres")}</Typography>
           {proposes.length === 0 && !creneaux.isLoading && <Alert severity="info">{t("rdv.aucunCreneau")}</Alert>}
-          <Stack direction="row" flexWrap="wrap" gap={1}>
+          <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
             {proposes.map((c) => (
               <Chip key={c.debut} clickable color="primary" variant="outlined" disabled={reserver.isPending}
                     label={new Date(c.debut).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}

@@ -42,11 +42,11 @@ function Inscription({ ouvert, fermer }: { ouvert: boolean; fermer: () => void }
             <Alert severity="info">{t("patients.minimisation")}</Alert>
             {champ("nom", { required: true })}
             {champ("prenom", { required: true })}
-            {champ("date_naissance", { type: "date", required: true, InputLabelProps: { shrink: true } })}
+            {champ("date_naissance", { type: "date", required: true, slotProps: { inputLabel: { shrink: true } } })}
             <TextField select label={t("patients.champs.sexe")} value={f.sexe} onChange={(e) => setF({ ...f, sexe: e.target.value })}>
               {["F", "M", "X"].map((s) => <MenuItem key={s} value={s}>{t(`patients.sexe.${s}`)}</MenuItem>)}
             </TextField>
-            {champ("nam", { required: true, helperText: t("patients.namAide"), inputProps: { autoComplete: "off" } })}
+            {champ("nam", { required: true, helperText: t("patients.namAide"), slotProps: { htmlInput: { autoComplete: "off" } } })}
             {champ("courriel", { type: "email" })}
             {champ("telephone", { type: "tel" })}
             {doublons && (
@@ -86,8 +86,8 @@ function CodeActivation({ patient, fermer }: { patient: PatientResume; fermer: (
       <DialogContent>
         <ErreurAlerte erreur={generer.error} />
         {generer.data ? (
-          <Stack spacing={2} alignItems="center">
-            <Typography variant="h3" component="p" fontFamily="monospace" letterSpacing={2} aria-live="polite">
+          <Stack spacing={2} sx={{ alignItems: "center" }}>
+            <Typography variant="h3" component="p" sx={{ fontFamily: "monospace", letterSpacing: 2 }} aria-live="polite">
               {generer.data.code}
             </Typography>
             <Typography variant="body2">{t("codeActivation.expire", { date: date(generer.data.expire_le) })}</Typography>

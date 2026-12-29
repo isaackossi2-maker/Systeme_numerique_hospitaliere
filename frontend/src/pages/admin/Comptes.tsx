@@ -149,7 +149,7 @@ export default function Comptes() {
       <Titre action={<Button variant="contained" startIcon={<PersonAddIcon />} onClick={() => setInvitation(true)}>
         {t("comptes.inviter")}</Button>}>{t("comptes.titre")}</Titre>
       <Alert severity="info" sx={{ mb: 2 }}>{t("comptes.explication")}</Alert>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }} sx={{ mb: 2 }}>
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ alignItems: { sm: "center" }, mb: 2 }}>
         <Tabs value={type} onChange={(_, v) => setType(v)}>
           <Tab value="personnel" label={t("comptes.personnel")} />
           <Tab value="patients" label={t("comptes.patients")} />

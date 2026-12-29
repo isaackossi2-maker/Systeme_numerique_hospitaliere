@@ -42,7 +42,7 @@ export default function DemandesRprp() {
           <DialogContent>
             <Stack spacing={2} sx={{ mt: 1 }}>
               <ErreurAlerte erreur={enregistrer.error} />
-              <TextField label={t("champs.description")} value={edition.description} multiline InputProps={{ readOnly: true }} />
+              <TextField label={t("champs.description")} value={edition.description} multiline slotProps={{ input: { readOnly: true } }} />
               <TextField select label={t("champs.statut")} value={edition.statut} onChange={(e) => setEdition({ ...edition, statut: e.target.value })}>
                 {["recue", "en_traitement", "completee", "refusee"].map((s) => <MenuItem key={s} value={s}>{t(`demandes.statuts.${s}`)}</MenuItem>)}
               </TextField>

@@ -43,7 +43,7 @@ export default function Inscription() {
   return (
     <Box sx={{ maxWidth: 640, mx: "auto" }}>
       <Typography variant="h5" component="h1" gutterBottom>{t("inscription.titre")}</Typography>
-      <Typography paragraph>{t("inscription.intro")}</Typography>
+      <Typography sx={{ mb: 2 }}>{t("inscription.intro")}</Typography>
       <Tabs value={mode} onChange={(_, v) => setMode(v)} sx={{ mb: 2 }}>
         <Tab value="code" label={t("inscription.jaiUnDossier")} />
         <Tab value="nouveau" label={t("inscription.nouveauPatient")} />
@@ -55,9 +55,9 @@ export default function Inscription() {
               <Alert severity="info">{t("inscription.codeExplication")}</Alert>
               <ErreurAlerte erreur={activer.error} />
               <TextField label={t("inscription.code")} value={code} onChange={(e) => setCode(e.target.value.toUpperCase())}
-                         placeholder="XXXX-XXXX" required inputProps={{ autoComplete: "one-time-code", maxLength: 12 }} />
+                         placeholder="XXXX-XXXX" required slotProps={{ htmlInput: { autoComplete: "one-time-code", maxLength: 12 } }} />
               <TextField type="date" label={t("patients.champs.date_naissance")} value={naissance}
-                         onChange={(e) => setNaissance(e.target.value)} InputLabelProps={{ shrink: true }} required />
+                         onChange={(e) => setNaissance(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} required />
               <Button type="submit" variant="contained" disabled={activer.isPending}>{t("inscription.relier")}</Button>
             </>
           ) : (
@@ -66,11 +66,11 @@ export default function Inscription() {
               <ErreurAlerte erreur={creer.error} />
               {champ("nom")}
               {champ("prenom")}
-              {champ("date_naissance", { type: "date", InputLabelProps: { shrink: true } })}
+              {champ("date_naissance", { type: "date", slotProps: { inputLabel: { shrink: true } } })}
               <TextField select label={t("patients.champs.sexe")} value={f.sexe} onChange={(e) => setF({ ...f, sexe: e.target.value })}>
                 {["F", "M", "X"].map((s) => <MenuItem key={s} value={s}>{t(`patients.sexe.${s}`)}</MenuItem>)}
               </TextField>
-              {champ("nam", { helperText: t("patients.namAide"), inputProps: { autoComplete: "off" } })}
+              {champ("nam", { helperText: t("patients.namAide"), slotProps: { htmlInput: { autoComplete: "off" } } })}
               {champ("telephone", { type: "tel", required: false })}
               <Button type="submit" variant="contained" disabled={creer.isPending}>{t("inscription.creerDossier")}</Button>
             </>

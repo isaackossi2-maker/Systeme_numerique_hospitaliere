@@ -39,12 +39,12 @@ function Plages() {
       <ErreurAlerte erreur={creer.error ?? supprimer.error} />
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mb: 2 }}>
         <TextField type="datetime-local" label={t("rdv.debutPlage")} value={debut} onChange={(e) => setDebut(e.target.value)}
-                   InputLabelProps={{ shrink: true }} size="small" />
+                   slotProps={{ inputLabel: { shrink: true } }} size="small" />
         <TextField type="number" label={t("rdv.dureeHeures")} value={heures} onChange={(e) => setHeures(e.target.value)}
-                   size="small" inputProps={{ min: 1, max: 12 }} sx={{ width: 140 }} />
+                   size="small" slotProps={{ htmlInput: { min: 1, max: 12 } }} sx={{ width: 140 }} />
         <Button variant="outlined" disabled={!debut} onClick={() => creer.mutate()}>{t("commun.ajouter")}</Button>
       </Stack>
-      <Stack direction="row" flexWrap="wrap" gap={1}>
+      <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
         {plages.data?.results.map((p) => (
           <Chip key={p.id} label={`${dateHeure(p.debut)} → ${new Date(p.fin).toLocaleTimeString("fr-CA", { hour: "2-digit", minute: "2-digit" })}`}
                 onDelete={() => supprimer.mutate(p.id)} />
@@ -76,7 +76,7 @@ export default function Calendrier() {
       <Titre action={
         <Stack direction="row" spacing={1}>
           <TextField type="date" size="small" label={t("rdv.jour")} value={jour} onChange={(e) => setJour(e.target.value)}
-                     InputLabelProps={{ shrink: true }} />
+                     slotProps={{ inputLabel: { shrink: true } }} />
           {peut("rendezvous.gerer") && <Button variant="contained" onClick={() => setNouveau(true)}>{t("rdv.nouveau")}</Button>}
         </Stack>
       }>{estMedecin ? t("rdv.monCalendrier") : t("rdv.titre")}</Titre>
