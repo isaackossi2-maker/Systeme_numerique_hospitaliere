@@ -52,7 +52,7 @@ export default function Lits() {
                 const etat = !lit.en_service ? "horsService" : lit.occupe ? "occupe" : "libre";
                 const contenu = (
                   <CardContent sx={{ py: 1.5 }}>
-                    <Typography fontWeight={600}>{lit.numero}</Typography>
+                    <Typography sx={{ fontWeight: 600 }}>{lit.numero}</Typography>
                     <Chip size="small" label={t(`lits.${etat}`)} sx={{ my: 0.5 }}
                           color={etat === "libre" ? "success" : etat === "occupe" ? "primary" : "default"} />
                     <Typography variant="body2" noWrap>

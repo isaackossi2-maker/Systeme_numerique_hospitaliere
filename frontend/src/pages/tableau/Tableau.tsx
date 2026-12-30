@@ -26,7 +26,7 @@ function Tuile({ libelle, valeur, aide }: { libelle: string; valeur: string; aid
     <Card variant="outlined" sx={{ minWidth: 180, flex: "1 1 180px" }}>
       <CardContent>
         <Typography variant="body2" color="text.secondary">{libelle}</Typography>
-        <Typography variant="h4" component="p" fontWeight={600}>{valeur}</Typography>
+        <Typography variant="h4" component="p" sx={{ fontWeight: 600 }}>{valeur}</Typography>
         {aide && <Typography variant="caption" color="text.secondary">{aide}</Typography>}
       </CardContent>
     </Card>
@@ -43,7 +43,7 @@ function Barres({ titre, donnees, max, suffixe = "" }: {
   const plafond = max ?? Math.max(1, ...donnees.map((d) => d.valeur));
   return (
     <Paper variant="outlined" sx={{ p: 2, flex: "1 1 360px" }} component="figure" aria-label={titre}>
-      <Typography variant="subtitle1" component="figcaption" fontWeight={600} gutterBottom>{titre}</Typography>
+      <Typography variant="subtitle1" component="figcaption" gutterBottom sx={{ fontWeight: 600 }}>{titre}</Typography>
       <Stack spacing={1.25}>
         {donnees.map((d) => (
           <Tooltip key={d.libelle} title={d.detail ?? `${d.valeur}${suffixe}`} placement="top" arrow>
@@ -53,7 +53,7 @@ function Barres({ titre, donnees, max, suffixe = "" }: {
                 <Box sx={{ height: "100%", width: `${Math.min(100, (100 * d.valeur) / plafond)}%`, bgcolor: "primary.main",
                            borderRadius: "0 4px 4px 0", minWidth: d.valeur > 0 ? 3 : 0 }} />
               </Box>
-              <Typography variant="body2" textAlign="right">{d.valeur}{suffixe}</Typography>
+              <Typography variant="body2" sx={{ textAlign: "right" }}>{d.valeur}{suffixe}</Typography>
             </Box>
           </Tooltip>
         ))}
@@ -87,8 +87,8 @@ export default function Tableau() {
 
       {/* Filtres : une seule rangée au-dessus des graphiques. */}
       <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ mb: 3 }}>
-        <TextField type="date" size="small" label={t("tableau.du")} value={debut} onChange={(e) => setDebut(e.target.value)} InputLabelProps={{ shrink: true }} />
-        <TextField type="date" size="small" label={t("tableau.au")} value={fin} onChange={(e) => setFin(e.target.value)} InputLabelProps={{ shrink: true }} />
+        <TextField type="date" size="small" label={t("tableau.du")} value={debut} onChange={(e) => setDebut(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
+        <TextField type="date" size="small" label={t("tableau.au")} value={fin} onChange={(e) => setFin(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
         {complet && (
           <FormControl size="small" sx={{ minWidth: 200 }}>
             <InputLabel id="tb-service">{t("lits.service")}</InputLabel>
@@ -104,7 +104,7 @@ export default function Tableau() {
 
       {d.data && (
         <Stack spacing={3}>
-          <Stack direction="row" flexWrap="wrap" gap={2}>
+          <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2 }}>
             {complet && <Tuile libelle={t("tableau.occupation")} valeur={`${d.data.occupation_lits!.taux_global} %`} aide={t("tableau.tempsReel")} />}
             {d.data.delais_admission && (
               <>
@@ -124,7 +124,7 @@ export default function Tableau() {
             )}
           </Stack>
 
-          <Stack direction="row" flexWrap="wrap" gap={2}>
+          <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2 }}>
             {complet && (
               <Barres titre={t("tableau.occupationParService")} max={100} suffixe=" %"
                       donnees={d.data.occupation_lits!.par_service.map((s) => ({

@@ -71,7 +71,7 @@ export default function App() {
   useEffect(() => (estPersonnel ? surveillerInactivite(deconnecter) : undefined), [estPersonnel]);
 
   if (isLoading) return <Chargement />;
-  if (error || !moi) return <Box p={3}><ErreurAlerte erreur={error ?? t("commun.erreurProfil")} /></Box>;
+  if (error || !moi) return <Box sx={{ p: 3 }}><ErreurAlerte erreur={error ?? t("commun.erreurProfil")} /></Box>;
 
   const entrees = MENU.filter((e) => peut(...e.permissions));
   const inscription = moi.inscription_a_finaliser;

@@ -28,7 +28,7 @@ function BrisDeVerre({ patientId, surAcces }: { patientId: string; surAcces: () 
   return (
     <Alert severity="warning" icon={<WarningAmberIcon />} sx={{ maxWidth: 720 }}>
       <AlertTitle>{t("dossier.aucunLien")}</AlertTitle>
-      <Typography variant="body2" paragraph>{t("dossier.brisExplication")}</Typography>
+      <Typography variant="body2" sx={{ mb: 2 }}>{t("dossier.brisExplication")}</Typography>
       <ErreurAlerte erreur={declencher.error} />
       <TextField label={t("dossier.justification")} value={justification} onChange={(e) => setJustification(e.target.value)}
                  multiline minRows={3} fullWidth required helperText={t("dossier.justificationAide")} sx={{ mb: 1 }} />

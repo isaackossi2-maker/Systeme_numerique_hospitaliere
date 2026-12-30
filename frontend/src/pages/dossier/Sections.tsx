@@ -38,7 +38,7 @@ function Section({ titre, patientId, ressource, permission, colonnes, formulaire
       <ErreurAlerte erreur={liste.error} />
       {formulaire && peut(permission) && (
         <Paper variant="outlined" component="form" onSubmit={soumettre} sx={{ p: 1.5, mb: 1 }}>
-          <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }} flexWrap="wrap" useFlexGap>
+          <Stack direction={{ xs: "column", md: "row" }} spacing={1} useFlexGap sx={{ alignItems: { md: "center" }, flexWrap: "wrap" }}>
             {formulaire(v, (k, val) => setV((prev) => ({ ...prev, [k]: val })))}
             <Button type="submit" variant="contained" disabled={creer.isPending}>{t("commun.ajouter")}</Button>
           </Stack>
@@ -189,10 +189,10 @@ export function Consentements({ patientId }: { patientId: string }) {
       <Typography variant="h6" component="h2" gutterBottom>{t("dossier.onglets.consentements")}</Typography>
       <ErreurAlerte erreur={etat.error ?? saisir.error} />
       {etat.data?.map((c) => (
-        <Stack key={c.finalite} direction="row" alignItems="center" justifyContent="space-between" sx={{ py: 0.5 }}>
+        <Stack key={c.finalite} direction="row" sx={{ alignItems: "center", justifyContent: "space-between", py: 0.5 }}>
           <Typography id={`cons-${c.finalite}`}>{c.libelle}</Typography>
           {peut("consentements.saisir")
-            ? <Switch checked={c.accorde} inputProps={{ "aria-labelledby": `cons-${c.finalite}` }}
+            ? <Switch checked={c.accorde} slotProps={{ input: { "aria-labelledby": `cons-${c.finalite}` } }}
                       onChange={(e) => saisir.mutate({ finalite: c.finalite, accorde: e.target.checked })} />
             : <Chip size="small" color={c.accorde ? "success" : "default"} label={c.accorde ? t("commun.oui") : t("commun.non")} />}
         </Stack>

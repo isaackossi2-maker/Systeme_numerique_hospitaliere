@@ -90,9 +90,9 @@ function MesConsentements() {
       <ErreurAlerte erreur={c.error ?? changer.error} />
       <Paper variant="outlined">
         {c.data?.etat.map((e) => (
-          <Stack key={e.finalite} direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
+          <Stack key={e.finalite} direction="row" sx={{ alignItems: "center", justifyContent: "space-between", px: 2, py: 1, borderBottom: 1, borderColor: "divider" }}>
             <Typography id={`p-${e.finalite}`}>{e.libelle}</Typography>
-            <Switch checked={e.accorde} inputProps={{ "aria-labelledby": `p-${e.finalite}` }}
+            <Switch checked={e.accorde} slotProps={{ input: { "aria-labelledby": `p-${e.finalite}` } }}
                     onChange={(ev) => changer.mutate({ finalite: e.finalite, accorde: ev.target.checked })} />
           </Stack>
         ))}
@@ -125,7 +125,7 @@ function MesDemandes() {
     <Stack spacing={2}>
       <Paper variant="outlined" sx={{ p: 2 }}>
         <Typography variant="h6" component="h2" gutterBottom>{t("demandes.nouvelle")}</Typography>
-        <Typography variant="body2" paragraph>{t("demandes.explication")}</Typography>
+        <Typography variant="body2" sx={{ mb: 2 }}>{t("demandes.explication")}</Typography>
         <Stack spacing={2}>
           <ErreurAlerte erreur={creer.error} />
           <TextField select label={t("champs.type")} value={type} onChange={(e) => setType(e.target.value)} sx={{ maxWidth: 360 }}>
